@@ -4,13 +4,19 @@ This repository contains the complete implementation (hardware, embedded firmwar
 
 The system is a wearable, voice-activated personal safety device. It continuously listens for a specific keyword ("stop") using an on-device quantized Convolutional Neural Network running on an **ESP32-S3**. Upon detection, it triggers an emergency workflow via BLE on a paired Android smartphone, allowing for silent SMS dispatch with live GPS coordinates after a 10-second cancellation window.
 
----
 
 ## Prototype & Screenshots
+### Finished Device
+<img src="img/finished_device.jpeg" alt="Assembled Device" width="400">
 
-| Assembled PCB | 3D Printed Case | Mobile App | Finished Device |
-|:---:|:---:|:---:|:---:|
-| *(img/pcb_top.jpeg)* | *(img/zlozenie_do_pracy.png)* | *(img/ekran_glowny.jpg)* | *(img/finished_device.jpeg)* |
+### 3D Printed Case
+<img src="img/zlozenie_do_pracy.png" alt="Enclosure" width="400">
+
+### Mobile App
+<img src="img/ekran_glowny.jpg" alt="Mobile App" width="400">
+
+### Assembled PCB
+<img src="img/pcb_top.jpeg" alt="Assembled PCB" width="400">
 
 ---
 
@@ -19,7 +25,7 @@ The system is a wearable, voice-activated personal safety device. It continuousl
 - **Microcontroller:** Seeed Studio XIAO ESP32-S3
 - **Microphone:** INMP441 (MEMS microphone via I2S interface)
 - **Battery:** 3.7V 650 mAh Li-Po cell (charged via on-board USB-C)
-- **Battery Monitor:** Symmetrical voltage divider ($2 \times 100\text{ k}\Omega$) with a $100\text{ nF}$ RC low-pass filter connected to pin D7
+- **Battery Monitor:** Symmetrical voltage divider ($2 \times 100\text{ k}\Omega$) with a $100\text{ nF}$ RC low-pass filter
 - **Custom PCB:** 2-layer FR-4 board ($60 \times 40\text{ mm}$)
 - **Enclosure:** 3-part modular casing designed in Autodesk Inventor and 3D printed in PLA
 
@@ -27,36 +33,37 @@ The system is a wearable, voice-activated personal safety device. It continuousl
 
 ## NN & DSP
 
-**Audio Acquisition:** 16 kHz sampling rate, 16-bit mono PCM via I2S DMA.
+**Audio Acquisition:** 
+   - 16 kHz sampling rate, 16-bit mono PCM via I2S DMA.
+
 **Preprocessing:** 
    - 512-sample frames (32 ms) with a hop size of 128 samples (8 ms).
    - Hanning windowing to prevent spectral leakage.
-   - 512-point RFFT yielding 257 discrete power spectrum bins ($0 - 8000\text{ Hz}$, resolution $31.25\text{ Hz}$).
+   - 512-point RFFT yielding 257 discrete power spectrum bins ($0 - 8000\text{ Hz}$).
    - 40-channel triangular Mel filterbank ($85\text{ Hz} - 8000\text{ Hz}$) with Slaney area normalization.
    - Decibel log compression and global Z-score standardization ($\mu = -49.37\text{ dB}$, $\sigma = 14.45\text{ dB}$).
    - Final input shape: `(1, 40, 197)` representing a 1.6-second sliding observation window.
+
 **CNN Architecture:**
    - 4 sequential blocks: `Conv2D(3x3) -> BatchNorm -> ReLU -> MaxPool2D(2x2)`.
    - Feature channels: $1 \rightarrow 16 \rightarrow 32 \rightarrow 64 \rightarrow 128$. (First conv layer uses `stride=2` for immediate $4\times$ spatial compression).
    - Head: `AdaptiveAvgPool2D(1x1)` + `Dropout(0.3)` + `Linear(128, 3)`.
+
 **Quantization & Acceleration:**
    - Exported from PyTorch $\rightarrow$ ONNX $\rightarrow$ TensorFlow Lite INT8 (Post-Training Quantization with 300 calibration samples).
    - Converted to C byte array (`model.h`).
-   - Unquantized FP32 latency on ESP32: **~10.8 s** $\rightarrow$ Quantized INT8 with ESP-NN vector extensions: **~160 ms**.
+   - Unquantized FP32 latency on ESP32: **~10.8 s** $\rightarrow$ Quantized INT8 with ESP-NN vector extensions: **~140 ms**.
 
----
 
 ## Repository Structure
 
 ```text
-├── AI_Model/           # Python scripts for audio processing, PyTorch training, and INT8 quantization
+├── AI_Model/           # Python scripts for audio processing, PyTorch training, and quantization
 ├── Firmware_SGuard/    # C++ firmware for the wearable ESP32-S3 device
 ├── Firmware_Recorder/  # Firmware for the standalone data acquisition rig (I2S to SD card)
 ├── Hardware/           # PCB designs and 3D enclosure models
 └── Mobile_App/         # React Native companion Android app
 ```
-
----
 
 ## How to Build and Run
 
@@ -78,35 +85,33 @@ Place the preprocessed 1.6-second `.wav` audio files into their respective subdi
 - `onnx2tf`
 - `tensorflow`
 
----
-
 #### Run order:
 
-1. **Train Model & Generate Learning Report:**
+1. **Train Model & Generate Learning Report:**<br>
    Train the CNN over 50 epochs using AdamW, Cosine Annealing, and Label Smoothing. The best weights are saved to `network_best_parameters.pth`, and the training curves along with the confusion matrix are exported as a report:
    ```bash
    python main.py
    ```
 
-2. **Export PyTorch Model to ONNX:**
+2. **Export PyTorch Model to ONNX:**<br>
     Load the trained .pth checkpoint and exports the network architecture into a frozen ONNX graph (`esp_model.onnx`):
     ```bash
    python generate_esp_nn_model.py
    ```
 
-3. **Convert ONNX to TensorFlow SavedModel:**
-    Use onnx2tf tool to generate the float32 saved_model/ folder:
+3. **Convert ONNX to TensorFlow SavedModel:**<br>
+    Use **onnx2tf** tool to generate the float32 saved_model/ folder:
     ```bash
    onnx2tf -i esp_model.onnx --tflite_backend tf_converter -osd
    ```
 
-4. **Quantize Model to INT8:**
+4. **Quantize Model to INT8:**<br>
     Reads the saved_model/ directory and applies Post-Training Quantization with representative calibration data, producing the lightweight `model_int8.tflite`:
     ```bash
    python quantization.py
    ```
 
-5. **Verify Accuracy & Generate C++ Header:**
+5. **Verify Accuracy & Generate C++ Header:**<br>
     (Optional) Evaluate the INT8 model against the test dataset to verify that quantization loss is negligible:
     ```bash
    python test_after_quantization.py
@@ -121,8 +126,6 @@ Place the preprocessed 1.6-second `.wav` audio files into their respective subdi
 
 The firmware is developed for the **Seeed Studio XIAO ESP32S3** board using the Arduino framework.
 
----
-
 #### Step 1: Install ESP32 Board Package
 
 1. In Arduino IDE, go to **File -> Preferences**.
@@ -134,11 +137,11 @@ The firmware is developed for the **Seeed Studio XIAO ESP32S3** board using the 
 
 #### Step 2: Configure Board Settings
 
-**Board:** XIAO_ESP32S3
-**USB CDC On Boot:**	Enabled
-**CPU Frequency:**	240MHz (WiFi)
-**Flash Size:**	8MB
-**PSRAM:**	OPI PSRAM
+- **Board:** XIAO_ESP32S3<br>
+- **USB CDC On Boot:**	Enabled<br>
+- **CPU Frequency:**	240MHz (WiFi)<br>
+- **Flash Size:**	8MB<br>
+- **PSRAM:**	OPI PSRAM
 
 #### Step 3: Install required libraries
 
@@ -149,29 +152,29 @@ Install the following dependencies according to their installation method:
    - esp-dsp (by Espressif Systems) 
 2. **Manual Installation (from GitHub as .ZIP):**
    - TFLiteMicro_ArduinoESP32S3 (by Siderius):
-      1. Download the repository as a ZIP from https://www.google.com/url?sa=E&q=https%3A%2F%2Fgithub.com%2Fj-siderius%2FTFLiteMicro_ArduinoESP32S3
+      1. Download the repository as a ZIP from: 
+            ```text
+            https://www.google.com/url?sa=E&q=https%3A%2F%2Fgithub.com%2Fj-siderius%2FTFLiteMicro_ArduinoESP32S3
+            ```
       2. In Arduino IDE, go to Sketch -> Include Library -> Add .ZIP Library... and select the downloaded file.
 
 #### Step 3: Install required libraries
 
-Make sure the following header files (generated from the Python pipeline) are placed in the same folder as Firmware_SGuard.ino:
+Make sure the following header files (generated from the Python pipeline) are placed in the same folder as `Firmware_SGuard.ino`:
 - `mel_filters.h`
 - `model.h`
-Connect the board via USB-C, select the active COM port in Tools -> Port, and click Upload
 
----
+Connect the board via USB-C, select the active COM port in Tools -> Port, and click Upload
 
 ### 3. Mobile Application
 
-The mobile application is developed using **React Native** and **TypeScript**, targeting Android devices
+The mobile application is developed using **React Native** and **TypeScript**, targeting Android devices.
 
 #### Option A: Direct Installation
 If you just want to run the app on an Android phone without setting up the React Native build environment:
-1. Go to the [Releases] tab in this repository.
+1. Go to the [Releases](../../releases/latest) tab in this repository.
 2. Download the latest `SGuard.apk` file.
 3. Install the APK on your Android device (ensure *"Install unknown apps"* permission is granted in Android settings).
-
----
 
 #### Option B: Building from Source
 
@@ -179,7 +182,7 @@ If you just want to run the app on an Android phone without setting up the React
 - **Node.js** (v18 or later) & **npm**
 - **Java Development Kit** (JDK 17)
 - **Android Studio** with Android SDK platform tools (API 31+ / 33+)
-- A **physical Android smartphone** with USB Debugging enabled (an emulator cannot emulate real BLE scanning or send physical cellular SMS).
+- **A physical Android smartphone** with USB Debugging enabled (an emulator cannot emulate real BLE scanning or send physical cellular SMS).
 
 ##### Installation & Build Steps:
 
@@ -213,8 +216,6 @@ Upon first opening the application, accept the required Android system permissio
 - **Nearby Devices / Bluetooth:** BLUETOOTH_CONNECT & BLUETOOTH_SCAN
 
 **Important:** Tap the Settings gear icon on the top right of the dashboard to configure your Emergency Contact Phone Number. Alerts cannot be dispatched without a saved recipient number.
-
----
 
 ## How it works
 1. **System Startup & Pairing:**  
