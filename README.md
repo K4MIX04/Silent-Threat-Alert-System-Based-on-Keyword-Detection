@@ -10,13 +10,13 @@ The system is a wearable, voice-activated personal safety device. It continuousl
 <img src="img/finished_device.jpeg" alt="Assembled Device" width="400">
 
 ### 3D Printed Case
-<img src="img/zlozenie_do_pracy.png" alt="Enclosure" width="400">
+<img src="img/zlozenie_do_pracy.png" alt="Enclosure" width="600">
 
 ### Mobile App
-<img src="img/ekran_glowny.jpg" alt="Mobile App" width="400">
+<img src="img/ekran_glowny.jpg" alt="Mobile App" width="300">
 
 ### Assembled PCB
-<img src="img/pcb_top.jpeg" alt="Assembled PCB" width="400">
+<img src="img/pcb_top.jpeg" alt="Assembled PCB" width="300">
 
 ---
 
