@@ -209,7 +209,7 @@ If you just want to run the app on an Android phone without setting up the React
 
 ---
 
-**First Launch & Permissions Setup:**
+### First Launch & Permissions Setup:
 Upon first opening the application, accept the required Android system permissions:
 - **Location:** ACCESS_FINE_LOCATION
 - **SMS:** SEND_SMS
