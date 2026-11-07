@@ -9,14 +9,14 @@ The system is a wearable, voice-activated personal safety device. It continuousl
 ### Finished Device
 <img src="img/finished_device.jpeg" alt="Assembled Device" width="400">
 
-### 3D Printed Case
+### Assembled PCB Inside Casing
+<img src="img/zmontowane_urzadzenie.png" alt="Assembled PCB" width="500">
+
+### 3D Printed Case Project
 <img src="img/zlozenie_do_pracy.png" alt="Enclosure" width="600">
 
 ### Mobile App
 <img src="img/ekran_glowny.jpg" alt="Mobile App" width="300">
-
-### Assembled PCB
-<img src="img/pcb_top.jpeg" alt="Assembled PCB" width="300">
 
 ---
 
@@ -69,11 +69,21 @@ The system is a wearable, voice-activated personal safety device. It continuousl
 
 ### 1. Python
 
-#### Prerequisites & Requirements:
-Place the preprocessed 1.6-second `.wav` audio files into their respective subdirectories:
-- `audio/learning/raw/keyword`, `.../noise`, and `.../speech`
-- `audio/testing/raw/keyword`, `.../noise`, and `.../speech`
-> **Note:** If you are running the project for the first time, make sure to set `generate_spectograms = True` in `main.py`. Once the spectrograms are generated, you can set it back to `False` to save time on subsequent runs.
+#### Pre-Packaged Dataset & Privacy Note:
+To ensure immediate reproducibility and evaluation out-of-the-box, this repository **already includes the complete dataset of precomputed 1.6-second `.npy` Log-Mel spectrograms** (matching the numbers presented in the thesis):
+- `audio/learning/spectograms/` — Complete training dataset (keywords, background speech, and ambient noise).
+- `audio/testing/spectograms/` — Independent evaluation dataset (600 balanced test samples).
+
+> **Note on Raw Audio:** Raw `.wav` audio recordings were omitted from the repository to keep the download size lightweight and preserve acoustic privacy. All mathematical feature matrices (`.npy`) required to train, evaluate, and quantize the network are included directly.
+
+---
+
+#### Quick Start (Immediate Training):
+Because the preprocessed spectrograms and global statistics (`normalization_stats.npy`) are already provided, you can **immediately train the model** without performing raw data preprocessing:
+
+```bash
+python main.py
+```
 
 #### Required Python Libraries:
 - `torch` (PyTorch)

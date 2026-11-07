@@ -26,8 +26,8 @@ const float decision_threshold = 75.0f;
 
 // parameters below were calculated globally from spectrograms used during model training
 // it fastens calculations and protects from numerical error 
-const float MEAN = -49.37f;
-const float STD = 14.45f;
+const float MEAN = -51.335f;
+const float STD = 13.5688f;
 
 float single_frame[512];
 int16_t hop_samples[128];
@@ -274,8 +274,11 @@ void setup() {
 
   model = tflite::GetModel(nn_model);
 
-  if (model == nullptr || model->version() != TFLITE_SCHEMA_VERSION){
-    Serial.printf("Model provided is schema version %d not equal to supported version %d.", model->version(), TFLITE_SCHEMA_VERSION);
+  if (model == nullptr) {
+    return;
+  }
+
+  if (model->version() != TFLITE_SCHEMA_VERSION) {
     return;
   }
 

@@ -1,5 +1,5 @@
 AI_Model/audio/**/*.wav
-AI_Model/audio/**/*.npy
+AI_Model/audio/**/*.mp3
 __pycache__/
 *.pyc
 venv/
