@@ -18,11 +18,13 @@ The system is a wearable, voice-activated personal safety device. It continuousl
 ### Mobile App
 <table>
   <tr>
-    <td align="center">
+    <td align="center" valign="middle">
       <img src="img/ekran_glowny.jpg" alt="Main Screen" width="300">
     </td>
     <td align="center">
       <img src="img/ekran_telefonu.jpg" alt="Second Screen" width="300">
+      <br><br>
+      <img src="img/wykryty_alarm.jpg" alt="Settings Screen" width="300">
     </td>
   </tr>
 </table>
